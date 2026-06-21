@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import os
 import re
 import sys
 import random
@@ -269,5 +270,9 @@ if __name__ == '__main__':
             sys.exit(1)
 
     filename = sys.argv[1]
+
+    if not os.path.isfile(filename):
+        print(f'File not found: {filename}')
+        sys.exit(1)
 
     main(filename, only_duplicate_links_checker)
