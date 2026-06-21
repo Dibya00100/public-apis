@@ -13,17 +13,28 @@ GITHUB_REPOSITORY="$1"
 GITHUB_PULL_REQUEST="$2"
 FILENAME="$3"
 
+# Skip if build number could not be determined
+if [ -z "$GITHUB_REPOSITORY" ] || [ -z "$GITHUB_PULL_REQUEST" ]; then
+    echo "No pull request and/or repository is provided"
+    exit 1
+fi
+
+# Validate inputs to prevent injection
+if ! echo "$GITHUB_REPOSITORY" | grep -qE '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; then
+    echo "Invalid repository format: $GITHUB_REPOSITORY"
+    exit 1
+fi
+
+if ! echo "$GITHUB_PULL_REQUEST" | grep -qE '^[0-9]+$'; then
+    echo "Invalid pull request number: $GITHUB_PULL_REQUEST"
+    exit 1
+fi
+
 # Move to root of project
 cd "$GITHUB_WORKSPACE"
 
 # Determine files
 FILENAME="$( realpath "${FILENAME}" )"
-
-# Skip if build number could not be determined
-if [ -z "$GITHUB_REPOSITORY" -o -z "$GITHUB_PULL_REQUEST" ]; then
-    echo "No pull request and/or repository is provided"
-    exit 1
-fi
 
 # Pull changes on PR
 echo "running on Pull Request #$GITHUB_PULL_REQUEST"
@@ -31,7 +42,7 @@ echo "running on Pull Request #$GITHUB_PULL_REQUEST"
 # Trick the URL validator python script into not seeing this as a URL
 DUMMY_SCHEME="https"
 DIFF_URL="$DUMMY_SCHEME://patch-diff.githubusercontent.com/raw/$GITHUB_REPOSITORY/pull/$GITHUB_PULL_REQUEST.diff"
-curl -L "$DIFF_URL" -o diff.txt
+curl --fail --silent --show-error -L "$DIFF_URL" -o diff.txt
 
 # Construct diff
 echo "------- BEGIN DIFF -------"
