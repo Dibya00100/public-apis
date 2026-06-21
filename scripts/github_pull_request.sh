@@ -31,13 +31,16 @@ echo "running on Pull Request #$GITHUB_PULL_REQUEST"
 # Trick the URL validator python script into not seeing this as a URL
 DUMMY_SCHEME="https"
 DIFF_URL="$DUMMY_SCHEME://patch-diff.githubusercontent.com/raw/$GITHUB_REPOSITORY/pull/$GITHUB_PULL_REQUEST.diff"
-curl -L "$DIFF_URL" -o diff.txt
+if ! curl -fSL "$DIFF_URL" -o diff.txt; then
+    echo "Failed to download diff from $DIFF_URL"
+    exit 1
+fi
 
 # Construct diff
 echo "------- BEGIN DIFF -------"
 cat diff.txt
 echo "-------- END DIFF --------"
-cat diff.txt | egrep "\+" > additions.txt
+grep -E "\+" diff.txt > additions.txt || true
 
 echo "------ BEGIN ADDITIONS -----"
 cat additions.txt
@@ -46,12 +49,9 @@ LINK_FILE=additions.txt
 
 # Validate links
 echo "Running link validation on additions..."
-python scripts/validate/links.py "$LINK_FILE"
-
-# Vebosity
-if [[ $? != 0 ]]; then
+if python scripts/validate/links.py "$LINK_FILE"; then
+    echo "link validation passed on additions!"
+else
     echo "link validation failed on additions!"
     exit 1
-else
-    echo "link validation passed on additions!"
 fi

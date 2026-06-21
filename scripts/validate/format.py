@@ -55,9 +55,14 @@ def get_categories_content(contents: List[str]) -> Tuple[Categories, CategoriesL
         if not line_content.startswith('|') or line_content.startswith('|---'):
             continue
 
-        raw_title = [
+        raw_segments = [
             raw_content.strip() for raw_content in line_content.split('|')[1:-1]
-        ][0]
+        ]
+
+        if not raw_segments:
+            continue
+
+        raw_title = raw_segments[0]
 
         title_match = link_re.match(raw_title)
         if title_match:
@@ -107,6 +112,11 @@ def check_title(line_num: int, raw_title: str) -> List[str]:
 def check_description(line_num: int, description: str) -> List[str]:
 
     err_msgs = []
+
+    if not description:
+        err_msg = error_message(line_num, 'description is empty')
+        err_msgs.append(err_msg)
+        return err_msgs
 
     first_char = description[0]
     if first_char.upper() != first_char:
@@ -222,7 +232,8 @@ def check_file_format(lines: List[str]) -> List[str]:
                 err_msg = error_message(category_line, f'{category} category does not have the minimum {min_entries_per_category} entries (only has {num_in_category})')
                 err_msgs.append(err_msg)
 
-            category = line_content.split(' ')[1]
+            parts = line_content.split(' ', 2)
+            category = parts[1] if len(parts) > 1 else ''
             category_line = line_num
             num_in_category = 0
             continue
@@ -253,8 +264,15 @@ def check_file_format(lines: List[str]) -> List[str]:
 
 def main(filename: str) -> None:
 
-    with open(filename, mode='r', encoding='utf-8') as file:
-        lines = list(line.rstrip() for line in file)
+    try:
+        with open(filename, mode='r', encoding='utf-8') as file:
+            lines = list(line.rstrip() for line in file)
+    except FileNotFoundError:
+        print(f'File not found: {filename}')
+        sys.exit(1)
+    except OSError as error:
+        print(f'Error reading file {filename}: {error}')
+        sys.exit(1)
 
     file_format_err_msgs = check_file_format(lines)
 
