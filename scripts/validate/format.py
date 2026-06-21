@@ -5,7 +5,10 @@ import sys
 from string import punctuation
 from typing import List, Tuple, Dict
 
-from validate.common import error_message, check_value_in_options, read_file_lines, print_errors_and_exit
+try:
+    from validate.common import error_message, check_value_in_options, read_file_lines, print_errors_and_exit
+except ModuleNotFoundError:
+    from common import error_message, check_value_in_options, read_file_lines, print_errors_and_exit
 
 # Temporary replacement
 # The descriptions that contain () at the end must adapt to the new policy later

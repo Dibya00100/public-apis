@@ -8,7 +8,10 @@ from typing import List, Tuple
 import requests
 from requests.models import Response
 
-from validate.common import read_file_content, print_errors_and_exit
+try:
+    from validate.common import read_file_content, print_errors_and_exit
+except ModuleNotFoundError:
+    from common import read_file_content, print_errors_and_exit
 
 
 def find_links_in_text(text: str) -> List[str]:
