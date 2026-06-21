@@ -26,12 +26,20 @@ def find_links_in_text(text: str) -> List[str]:
 def find_links_in_file(filename: str) -> List[str]:
     """Find links in a file and return a list of URLs from text file."""
 
-    with open(filename, mode='r', encoding='utf-8') as file:
-        readme = file.read()
-        index_section = readme.find('## Index')
-        if index_section == -1:
-            index_section = 0
-        content = readme[index_section:]
+    try:
+        with open(filename, mode='r', encoding='utf-8') as file:
+            readme = file.read()
+    except FileNotFoundError:
+        print(f'File not found: {filename}')
+        sys.exit(1)
+    except OSError as error:
+        print(f'Error reading file {filename}: {error}')
+        sys.exit(1)
+
+    index_section = readme.find('## Index')
+    if index_section == -1:
+        index_section = 0
+    content = readme[index_section:]
 
     links = find_links_in_text(content)
 
@@ -183,7 +191,7 @@ def check_if_link_is_working(link: str) -> Tuple[bool, str]:
         has_error = True
         error_message = f'ERR:CNT: {error} : {link}'
 
-    except (TimeoutError, requests.exceptions.ConnectTimeout):
+    except (TimeoutError, requests.exceptions.ConnectTimeout, requests.exceptions.ReadTimeout):
         has_error = True
         error_message = f'ERR:TMO: {link}'
 
@@ -240,6 +248,8 @@ def start_links_working_checker(links: List[str]) -> None:
             print(error_message)
 
         sys.exit(1)
+    else:
+        print('All links are working.')
 
 
 def main(filename: str, only_duplicate_links_checker: bool) -> None:
