@@ -8,6 +8,8 @@ from typing import List, Tuple
 import requests
 from requests.models import Response
 
+from validate.common import read_file_content, print_errors_and_exit
+
 
 def find_links_in_text(text: str) -> List[str]:
     """Find links in a text and return a list of URLs."""
@@ -26,12 +28,11 @@ def find_links_in_text(text: str) -> List[str]:
 def find_links_in_file(filename: str) -> List[str]:
     """Find links in a file and return a list of URLs from text file."""
 
-    with open(filename, mode='r', encoding='utf-8') as file:
-        readme = file.read()
-        index_section = readme.find('## Index')
-        if index_section == -1:
-            index_section = 0
-        content = readme[index_section:]
+    readme = read_file_content(filename)
+    index_section = readme.find('## Index')
+    if index_section == -1:
+        index_section = 0
+    content = readme[index_section:]
 
     links = find_links_in_text(content)
 
@@ -216,12 +217,7 @@ def start_duplicate_links_checker(links: List[str]) -> None:
     has_duplicate_link, duplicates_links = check_duplicate_links(links)
 
     if has_duplicate_link:
-        print(f'Found duplicate links:')
-
-        for duplicate_link in duplicates_links:
-            print(duplicate_link)
-
-        sys.exit(1)
+        print_errors_and_exit(duplicates_links, header='Found duplicate links:')
     else:
         print('No duplicate links.')
 
@@ -232,14 +228,10 @@ def start_links_working_checker(links: List[str]) -> None:
 
     errors = check_if_list_of_links_are_working(links)
     if errors:
-
-        num_errors = len(errors)
-        print(f'Apparently {num_errors} links are not working properly. See in:')
-
-        for error_message in errors:
-            print(error_message)
-
-        sys.exit(1)
+        print_errors_and_exit(
+            errors,
+            header=f'Apparently {len(errors)} links are not working properly. See in:'
+        )
 
 
 def main(filename: str, only_duplicate_links_checker: bool) -> None:

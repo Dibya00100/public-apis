@@ -5,6 +5,8 @@ import sys
 from string import punctuation
 from typing import List, Tuple, Dict
 
+from validate.common import error_message, check_value_in_options, read_file_lines, print_errors_and_exit
+
 # Temporary replacement
 # The descriptions that contain () at the end must adapt to the new policy later
 punctuation = punctuation.replace('()', '')
@@ -32,11 +34,6 @@ link_re = re.compile('\[(.+)\]\((http.*)\)')
 APIList = List[str]
 Categories = Dict[str, APIList]
 CategoriesLineNumber = Dict[str, int]
-
-
-def error_message(line_number: int, message: str) -> str:
-    line = line_number + 1
-    return f'(L{line:03d}) {message}'
 
 
 def get_categories_content(contents: List[str]) -> Tuple[Categories, CategoriesLineNumber]:
@@ -143,25 +140,11 @@ def check_auth(line_num: int, auth: str) -> List[str]:
 
 
 def check_https(line_num: int, https: str) -> List[str]:
-
-    err_msgs = []
-
-    if https not in https_keys:
-        err_msg = error_message(line_num, f'{https} is not a valid HTTPS option')
-        err_msgs.append(err_msg)
-
-    return err_msgs
+    return check_value_in_options(line_num, https, https_keys, 'HTTPS')
 
 
 def check_cors(line_num: int, cors: str) -> List[str]:
-
-    err_msgs = []
-
-    if cors not in cors_keys:
-        err_msg = error_message(line_num, f'{cors} is not a valid CORS option')
-        err_msgs.append(err_msg)
-    
-    return err_msgs
+    return check_value_in_options(line_num, cors, cors_keys, 'CORS')
 
 
 def check_entry(line_num: int, segments: List[str]) -> List[str]:
@@ -253,15 +236,12 @@ def check_file_format(lines: List[str]) -> List[str]:
 
 def main(filename: str) -> None:
 
-    with open(filename, mode='r', encoding='utf-8') as file:
-        lines = list(line.rstrip() for line in file)
+    lines = read_file_lines(filename)
 
     file_format_err_msgs = check_file_format(lines)
 
     if file_format_err_msgs:
-        for err_msg in file_format_err_msgs:
-            print(err_msg)
-        sys.exit(1)
+        print_errors_and_exit(file_format_err_msgs)
 
 
 if __name__ == '__main__':
