@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 
+import os
+import sys
 import unittest
+import tempfile
+from unittest.mock import patch
 
 from validate.format import error_message
 from validate.format import get_categories_content
@@ -12,6 +16,7 @@ from validate.format import check_https, https_keys
 from validate.format import check_cors, cors_keys
 from validate.format import check_entry
 from validate.format import check_file_format, min_entries_per_category, num_segments
+from validate.format import main as format_main
 
 
 class TestValidadeFormat(unittest.TestCase):
@@ -464,3 +469,68 @@ class TestValidadeFormat(unittest.TestCase):
         self.assertEqual(len(err_msgs), 1)
         err_msg = err_msgs[0]
         self.assertEqual(err_msg, expected_err_msg)
+
+    def test_check_file_format_with_malformed_category_header(self):
+        incorrect_format = [
+            '## Index',
+            '* [A](#a)',
+            '',
+            '### ',
+            'API | Description | Auth | HTTPS | CORS |',
+            '|---|---|---|---|---|',
+            '| [AA](https://www.ex.com) | Desc | `apiKey` | Yes | Yes |',
+            '| [AB](https://www.ex.com) | Desc | `apiKey` | Yes | Yes |',
+            '| [AC](https://www.ex.com) | Desc | `apiKey` | Yes | Yes |',
+        ]
+
+        err_msgs = check_file_format(lines=incorrect_format)
+
+        has_malformed_err = any('category header is not formatted correctly' in msg for msg in err_msgs)
+        self.assertTrue(has_malformed_err)
+
+
+class TestFormatMain(unittest.TestCase):
+
+    def test_main_with_valid_file(self):
+        content = (
+            '## Index\n'
+            '* [A](#a)\n'
+            '\n'
+            '### A\n'
+            'API | Description | Auth | HTTPS | CORS |\n'
+            '|---|---|---|---|---|\n'
+            '| [AA](https://www.ex.com) | Desc | `apiKey` | Yes | Yes |\n'
+            '| [AB](https://www.ex.com) | Desc | `apiKey` | Yes | Yes |\n'
+            '| [AC](https://www.ex.com) | Desc | `apiKey` | Yes | Yes |\n'
+        )
+
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False, encoding='utf-8') as f:
+            f.write(content)
+            temp_path = f.name
+
+        try:
+            format_main(temp_path)
+        finally:
+            os.unlink(temp_path)
+
+    def test_main_with_invalid_file_exits(self):
+        content = (
+            '## Index\n'
+            '\n'
+            '### A\n'
+            'API | Description | Auth | HTTPS | CORS |\n'
+            '|---|---|---|---|---|\n'
+            '| [AA](https://www.ex.com) | desc. | yes | yes | yes |\n'
+        )
+
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False, encoding='utf-8') as f:
+            f.write(content)
+            temp_path = f.name
+
+        try:
+            with patch('builtins.print'):
+                with self.assertRaises(SystemExit) as cm:
+                    format_main(temp_path)
+                self.assertEqual(cm.exception.code, 1)
+        finally:
+            os.unlink(temp_path)
