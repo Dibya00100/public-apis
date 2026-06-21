@@ -12,6 +12,7 @@ scripts
 │       test_validate_links.py
 │
 └───validate  # validate package
+        common.py  # shared utilities used by format.py and links.py
         format.py
         links.py
 ```
